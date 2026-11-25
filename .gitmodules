@@ -1,0 +1,36 @@
+[submodule "306kernels-redbull"]
+	path = 306kernels-redbull
+	url = https://github.com/longnguyen5512/306kernels-redbull.git
+	branch = 17.0-pixel5
+[submodule "BRENE"]
+	path = BRENE
+	url = https://github.com/longnguyen5512/BRENE.git
+	branch = pixel5-fix
+[submodule "AlwaysStrong"]
+	path = AlwaysStrong
+	url = https://github.com/longnguyen5512/AlwaysStrong.git
+	branch = main
+[submodule "SBrowserFix"]
+	path = SBrowserFix
+	url = https://github.com/longnguyen5512/SBrowserFix.git
+	branch = main
+[submodule "RomFeatureHide"]
+	path = RomFeatureHide
+	url = https://github.com/longnguyen5512/romfeature-hide.git
+	branch = main
+[submodule "Pixelify-Next"]
+	path = Pixelify-Next
+	url = https://github.com/longnguyen5512/Pixelify-Next.git
+	branch = DEV
+[submodule "vneid_persist"]
+	path = vneid_persist
+	url = https://github.com/longnguyen5512/vneid_persist.git
+	branch = main
+[submodule "redbull_duck_hide_kpm"]
+	path = redbull_duck_hide_kpm
+	url = https://github.com/longnguyen5512/redbull_duck_hide_kpm.git
+	branch = main
+[submodule "MorpheRootFix"]
+	path = MorpheRootFix
+	url = https://github.com/longnguyen5512/morphe-root-fix.git
+	branch = main

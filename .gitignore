@@ -1,0 +1,3 @@
+# macOS sparseimage chứa kernel source (case-sensitive APFS)
+*.sparseimage
+*.sparsebundle
