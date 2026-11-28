@@ -20,6 +20,7 @@ pixel5-root-suite/
 ├── AlwaysStrong/                    ← Fork TEESimulator-RS + PIF (patch Android 17 keystore2)
 ├── SBrowserFix/                     ← Module LSPosed/Vector fix crash RenderThread Samsung Internet
 ├── RomFeatureHide/                  ← Module LSPosed/Vector ẩn feature/permission/package custom ROM
+├── MorpheRootFix/                   ← Module LSPosed/Vector mở nhận diện root KernelSU cho Morphe Manager
 ├── Pixelify-Next/                   ← Module bật tính năng Pixel độc quyền (nhánh DEV, tối ưu arm64-v8a)
 ├── mosey-p8a/                       ← Module Quick Share AirDrop (wonder phy cfg80211 + mosey_vintf_patch)
 ├── vneid_persist/                   ← Module dọn prop lineage/adb_root (resetprop-rs) + VFS-pinned open_redirect
@@ -33,6 +34,7 @@ pixel5-root-suite/
 | **AlwaysStrong** | [`longnguyen5512/AlwaysStrong`](https://github.com/longnguyen5512/AlwaysStrong) | `main` | Fork của `Evokerr/AlwaysStrong` (TEESimulator-RS + PIF), bổ sung patch Android 17 (`vendor/teesimulator-rs-android17-keystore2.patch`) giữ nguyên chuỗi exception Rust gốc của `keystore2` (`Error::Rc(r#KEY_NOT_FOUND)`). |
 | **SBrowserFix** | [`longnguyen5512/SBrowserFix`](https://github.com/longnguyen5512/SBrowserFix) | `main` | Module LSPosed / Vector (`com.fix.sbrowser`) ép `View.LAYER_TYPE_SOFTWARE` trên các Activity Settings của Samsung Internet để khắc phục lỗi crash `RenderThread` HWUI trên Android 17. |
 | **RomFeatureHide** | [`longnguyen5512/romfeature-hide`](https://github.com/longnguyen5512/romfeature-hide) | `main` | Module LSPosed / Vector (`com.fix.romfeatures`) ẩn feature, permission và package custom ROM (`org.lineageos.*`, `org.omnirom.*`, ...) khỏi app bên thứ ba trong `system_server`, đồng thời giữ nguyên lookup cho chính UID của app đang khởi động. |
+| **MorpheRootFix** | [`longnguyen5512/morphe-root-fix`](https://github.com/longnguyen5512/morphe-root-fix) | `main` | Module LSPosed / Vector (`com.fix.morphe`) hook `File.canExecute()` cho `/system/bin/su` & `/system/xbin/su` (và `RootInstaller.isDeviceRooted()`) giúp **Morphe Manager** (`app.morphe.manager`) nhận diện root KernelSU `su_compat` mà không cần sửa/ký lại APK gốc. |
 | **Pixelify-Next** | [`longnguyen5512/Pixelify-Next`](https://github.com/longnguyen5512/Pixelify-Next) | `DEV` | Fork của `BasGame1/Pixelify-Next`; loại trừ `gms`/`vending`/`duckdetector` khỏi Zygisk spoof để không xung đột `AlwaysStrong`, tắt `GLOBAL_SPOOFING` và `ENABLE_DPS`, build `arm64-v8a` only kèm `mosey-p8a`. |
 | **mosey-p8a** | [`longnguyen5512/mosey-p8a`](https://github.com/longnguyen5512/mosey-p8a) | `main` | Fork của `BasGame1/mosey-p8a`; chuyển `wonder_mosey_wild.c` sang `cfg80211` cho kernel `4.19.325`, patch 1619 lệnh `retaa` → `ret` trong `mosey_server`, chuẩn hoá `sepolicy.rule` cho `ksud`, và thêm `mosey_vintf_patch` lọc riêng `com.google.pixel.moseyservice`. |
 | **vneid_persist** | [`longnguyen5512/vneid_persist`](https://github.com/longnguyen5512/vneid_persist) | `main` | Module KernelSU-Next + SuSFS + NoMount/HybridMount (`v2.8`) dùng `resetprop-rs --wait` (0% CPU futex) tự `--nuke` prop `lineage`/`adb_root`, đặt `init.svc.adbd=stopped`, chuẩn hoá `ro.build.display.id` (`release-keys`), tự động nhận diện NoMount hoặc Hybrid Mount VFS để áp dụng per-UID `--whiteout` (`*lineage*`/`*crdroid*`/`/system/addon.d`) cho `com.vnid`, giữ inode `open_redirect` cho `sepolicy.cil`/`file_contexts`/`Updater.xml` và kèm Action xoá cache verdict của VNeID. |
@@ -54,13 +56,14 @@ adb wait-for-sideload
 adb sideload 306kernels-redbull-docker/out/306kernels-redbull-*.zip
 ```
 
-### Tự build module LSPosed / Vector (`SBrowserFix`, `RomFeatureHide`)
+### Tự build module LSPosed / Vector (`SBrowserFix`, `RomFeatureHide`, `MorpheRootFix`)
 
 Yêu cầu Android SDK Build-Tools `37.0.0` và platform `android-37.2`:
 
 ```bash
 cd RomFeatureHide && ./build.sh   # xuất RomFeatureHide.apk
 cd SBrowserFix && ./build.sh      # xuất SBrowserFix.apk
+cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xposed stubs)
 ```
 
 ---
@@ -95,7 +98,8 @@ cd SBrowserFix && ./build.sh      # xuất SBrowserFix.apk
 3. **LSPosed / Vector & Ẩn App**:
    - Cài **Vector** (`zygisk_vector`, ví dụ `v2.2-3080`) — bật `config_hide_vector_injection=1` trong BRENE.
    - Cài **HMA-OSS** (sau NeoZygisk), tạo template ẩn root/Xposed cho app cần che (như `com.eltavine.duckdetector`).
-   - Cài **RomFeatureHide.apk** (bật scope **System Framework** `android`) và **SBrowserFix.apk** (bật scope **Samsung Internet**), sau đó reboot.
+   - **Cài đặt module LSPosed / Vector**:
+     - Cài **RomFeatureHide.apk** (bật scope **System Framework** `android`), **SBrowserFix.apk** (bật scope **Samsung Internet**), và **MorpheRootFix.apk** (bật scope **Morphe** `app.morphe.manager`, kèm cấp quyền root cho `app.morphe.manager` trong KernelSU-Next Manager), sau đó reboot / force-stop app đích.
 4. **BRENE & AlwaysStrong**:
    - Cài **BRENE** (`ksud module risk disable && ksud module install BRENE.zip && ksud module risk enable`).
    - Cài **AlwaysStrong [Inject]** (`tricky_store`), chạy Action để fetch `keybox.xml` + `pif.prop`, kiểm tra `/data/adb/tricky_store/boot_key.bin` không toàn `00` và thêm package cần attest vào `target.txt`.
@@ -114,7 +118,7 @@ cd SBrowserFix && ./build.sh      # xuất SBrowserFix.apk
 
 ## 4. Clone & Cập nhật
 
-Clone đầy đủ cả 8 repository thành phần:
+Clone đầy đủ các repository thành phần:
 
 ```bash
 git clone --recursive https://github.com/longnguyen5512/pixel5-root-suite.git

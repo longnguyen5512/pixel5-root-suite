@@ -178,3 +178,19 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
    - **Ẩn root & Duck Detector (`uid >= 10000`):** Hook `openat`, `faccessat`, `faccessat2`, `newfstatat` để trả `-ENOENT` cho `/data/adb`, `/data/adb/*`, `su`, `superuser.rc` và `-EACCES` cho `/proc/kallsyms`, `/proc/modules`; hook `uname` để xoá hậu tố `-redbullNEXT`, `-dirty` khỏi `utsname.release`.
    - **Fallback VFS (`nomount` `v23` & `hybridmount` `hm1`):** Tự kiểm tra `register_key_type()` khi `KPM_INIT`; nếu kernel đã tích hợp sẵn (`-EEXIST` như `306kernels-redbull`) thì bỏ qua để tránh trùng hook, còn nếu kernel chưa hỗ trợ thì tự đăng ký `key_type` và hook `getname_flags()` để xử lý VFS redirect / whiteout.
 2. **Cài đặt:** Chép `redbull_duck_hide.kpm` vào `/data/adb/kp-next/kpm/` (yêu cầu `boot.img` đã được patch bằng **KPatch-Next** WebUI hoặc `boot_patch.sh`).
+
+---
+
+## 13. MorpheRootFix (`longnguyen5512/morphe-root-fix`, nhánh `main`)
+
+1. **Nguyên nhân cần module:**
+   - Trong bản release `app.morphe.manager` (`v2.8.0`), `RootInstaller.isDeviceRooted()` duyệt `PATH` bằng `File(path, "su").canExecute()` (`faccessat(X_OK)`). Dưới KernelSU `su_compat` + SUSFS, kiểm tra này trả về `false` trong `untrusted_app` khiến tùy chọn **Cài đặt root** / **Chế độ gắn kết bằng root** bị khóa trước khi `libsu` kịp gọi `su`.
+2. **Cơ chế hook (`com.fix.morphe.MorpheRootFixHook`):**
+   - Hook `java.io.File.canExecute()` để trả về `true` cho `/system/bin/su` và `/system/xbin/su`.
+   - Hook `app.morphe.manager.domain.installer.RootInstaller.isDeviceRooted()` để trả về `true` (khi không bị R8 obfuscate).
+3. **Lưu ý khi build (`build.sh`):**
+   - Các stub `stubs/de/robv/android/xposed/*` **chỉ dùng ở bước `javac` (compile-only)**; lệnh `d8` chỉ được đóng gói `build/classes/com` vào `classes.dex` (dùng `--lib` và `--classpath`). Nếu đóng gói nhầm `build/classes/de` vào APK, `VectorLegacyBridge` sẽ từ chối nạp với lỗi `This class doesn't implement any sub-interface of IXposedMod, skipping it`.
+4. **Cấu hình sử dụng:**
+   - Cấp quyền root cho `app.morphe.manager` trong KernelSU-Next Manager (và giữ `app.morphe.manager` trong `priority_uid_filter_exceptions.txt` của BRENE).
+   - Cài `MorpheRootFix.apk`, bật **Morphe Root Fix** trong Vector / LSPosed Manager với scope **Morphe** (`app.morphe.manager`), rồi force-stop và mở lại Morphe Manager.
+
