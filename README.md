@@ -42,18 +42,18 @@ pixel5-root-suite/
 
 ### Tự build lại Kernel (`306kernels-redbull`)
 
-Dùng container build trong `306kernels-redbull-docker` (trên macOS Apple Silicon / Linux):
+Dùng container build sẵn trong repo kernel — thư mục `306kernels-redbull/docker/` (macOS Apple Silicon / Linux):
 
 ```bash
-./306kernels-redbull-docker/build.sh
+cd 306kernels-redbull/docker && ./build.sh
 ```
 
-File ZIP AnyKernel3 xuất ra tại `306kernels-redbull-docker/out/306kernels-redbull-*.zip`, flash qua Recovery:
+File ZIP AnyKernel3 xuất ra tại `306kernels-redbull/docker/out/306kernels-redbull-*.zip`, flash qua Recovery:
 
 ```bash
 adb reboot sideload
 adb wait-for-sideload
-adb sideload 306kernels-redbull-docker/out/306kernels-redbull-*.zip
+adb sideload 306kernels-redbull/docker/out/306kernels-redbull-*.zip
 ```
 
 ### Tự build module LSPosed / Vector (`SBrowserFix`, `RomFeatureHide`, `MorpheRootFix`)
