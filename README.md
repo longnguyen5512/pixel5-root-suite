@@ -136,8 +136,11 @@ git clone --recursive -j8 https://github.com/longnguyen5512/pixel5-root-suite.gi
    ```
 2. Tạo volume case-sensitive, mount vào đúng path của submodule kernel, rồi checkout kernel vào đó:
    ```bash
+   # Tạo sparse image Case-sensitive APFS — vẫn dùng `hdiutil create` vì
+   # `diskutil image create` hiện chỉ hỗ trợ APFS thường, không có tùy chọn case-sensitive.
    hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname 306kernels-redbull 306kernels-redbull.sparseimage
-   hdiutil attach 306kernels-redbull.sparseimage -mountpoint "$PWD/306kernels-redbull" -nobrowse
+   # Mount bằng diskutil (cú pháp `hdiutil attach -mountpoint -nobrowse` đã deprecated).
+   diskutil image attach --mountPoint "$PWD/306kernels-redbull" --nobrowse 306kernels-redbull.sparseimage
 
    cd 306kernels-redbull
    git init -b 3.4.2-dev
@@ -148,8 +151,9 @@ git clone --recursive -j8 https://github.com/longnguyen5512/pixel5-root-suite.gi
    ```
 3. **Sau mỗi lần reboot máy**, mount lại trước khi build:
    ```bash
-   hdiutil attach 306kernels-redbull.sparseimage -mountpoint "$PWD/306kernels-redbull" -nobrowse
+   diskutil image attach --mountPoint "$PWD/306kernels-redbull" --nobrowse 306kernels-redbull.sparseimage
    ```
+   > Gỡ mount khi cần: `diskutil unmount "$PWD/306kernels-redbull"` (thêm `force` nếu đang bận).
 
 > File `306kernels-redbull.sparseimage` nên để ngoài vùng commit (đưa vào `.gitignore` nếu đặt trong repo); chỉ phần **mount** chiếm path submodule `306kernels-redbull`.
 
