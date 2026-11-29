@@ -22,7 +22,7 @@ pixel5-root-suite/
 ├── RomFeatureHide/                  ← Module LSPosed/Vector ẩn feature/permission/package custom ROM
 ├── MorpheRootFix/                   ← Module LSPosed/Vector mở nhận diện root KernelSU cho Morphe Manager
 ├── Pixelify-Next/                   ← Module bật tính năng Pixel độc quyền (nhánh DEV, tối ưu arm64-v8a)
-├── mosey-p8a/                       ← Module Quick Share AirDrop (wonder phy cfg80211 + mosey_vintf_patch)
+│   └── mosey-p8a/                   ← Submodule lồng: Quick Share AirDrop (wonder phy cfg80211 + mosey_vintf_patch)
 ├── vneid_persist/                   ← Module dọn prop lineage/adb_root (resetprop-rs) + VFS-pinned open_redirect
 └── redbull_duck_hide_kpm/           ← KPatch-Next KPM ẩn root/Duck Detector + fallback NoMount/HybridMount VFS
 ```
@@ -116,16 +116,71 @@ cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xpose
 
 ---
 
-## 4. Clone & Cập nhật
+## 4. Clone trên mọi hệ điều hành (Linux / macOS / Windows)
 
-Clone đầy đủ các repository thành phần:
+> ⚠️ **Quan trọng:** Submodule kernel `306kernels-redbull` chứa các file chỉ khác nhau hoa/thường (ví dụ `xt_CONNMARK.h` và `xt_connmark.h`), nên **bắt buộc nằm trên filesystem phân biệt hoa/thường**. Các submodule còn lại chạy tốt trên mọi filesystem. Vì vậy **không** nên `git clone --recursive` thẳng trên macOS/Windows — kernel sẽ hỏng khi checkout. Chi tiết tham khảo [README của `306kernels-redbull`](https://github.com/longnguyen5512/306kernels-redbull/blob/3.4.2-dev/README.md).
+
+### Linux (ext4/xfs/btrfs — mặc định phân biệt hoa/thường)
 
 ```bash
+git clone --recursive -j8 https://github.com/longnguyen5512/pixel5-root-suite.git
+```
+
+### macOS (APFS mặc định KHÔNG phân biệt hoa/thường)
+
+1. Clone suite và khởi tạo mọi submodule **trừ** kernel:
+   ```bash
+   git clone https://github.com/longnguyen5512/pixel5-root-suite.git
+   cd pixel5-root-suite
+   git -c submodule.306kernels-redbull.update=none submodule update --init --recursive
+   ```
+2. Tạo volume case-sensitive, mount vào đúng path của submodule kernel, rồi checkout kernel vào đó:
+   ```bash
+   hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname 306kernels-redbull 306kernels-redbull.sparseimage
+   hdiutil attach 306kernels-redbull.sparseimage -mountpoint "$PWD/306kernels-redbull" -nobrowse
+
+   cd 306kernels-redbull
+   git init -b 3.4.2-dev
+   git remote add origin https://github.com/longnguyen5512/306kernels-redbull.git
+   git fetch origin
+   git checkout -b 3.4.2-dev origin/3.4.2-dev
+   cd ..
+   ```
+3. **Sau mỗi lần reboot máy**, mount lại trước khi build:
+   ```bash
+   hdiutil attach 306kernels-redbull.sparseimage -mountpoint "$PWD/306kernels-redbull" -nobrowse
+   ```
+
+> File `306kernels-redbull.sparseimage` nên để ngoài vùng commit (đưa vào `.gitignore` nếu đặt trong repo); chỉ phần **mount** chiếm path submodule `306kernels-redbull`.
+
+### Windows
+
+Khuyến nghị — clone toàn bộ trong **WSL2** (ext4, phân biệt hoa/thường):
+
+```bash
+wsl
 git clone --recursive https://github.com/longnguyen5512/pixel5-root-suite.git
 ```
 
-Hoặc cập nhật submodule sau khi clone:
+Nếu buộc phải ở NTFS, bật case-sensitive cho riêng thư mục kernel (shell **Administrator**) trước khi init:
+
+```powershell
+git clone https://github.com/longnguyen5512/pixel5-root-suite.git
+cd pixel5-root-suite
+git -c submodule.306kernels-redbull.update=none submodule update --init --recursive
+mkdir 306kernels-redbull
+fsutil file setCaseSensitiveInfo 306kernels-redbull enable
+git submodule update --init 306kernels-redbull
+```
+
+### Cập nhật submodule
 
 ```bash
-git submodule update --init --recursive --remote
+# Lấy đúng commit đã pin cho mọi submodule (giữ kernel trên volume case-sensitive của nó)
+git submodule update --init --recursive
+
+# Hoặc đẩy các submodule (trừ kernel) lên đầu nhánh tương ứng
+git -c submodule.306kernels-redbull.update=none submodule update --remote --recursive
 ```
+
+Hướng dẫn build kernel trên từng OS (Docker trên macOS, clang trên Linux/WSL2): xem [README của `306kernels-redbull`](https://github.com/longnguyen5512/306kernels-redbull/blob/3.4.2-dev/README.md).
