@@ -22,14 +22,15 @@ Defined in `.gitmodules`. Each submodule is a separate repo with its own `CLAUDE
 | `AlwaysStrong` | `main` | TEESimulator-RS + PIF repackager (STRONG Play Integrity) |
 | `SBrowserFix` | `main` | LSPosed/Vector module: Samsung Internet HWUI crash fix |
 | `RomFeatureHide` | `main` | LSPosed/Vector module: hide custom-ROM features/packages |
-| `Pixelify-Next` | `DEV` | Pixel-exclusive features module (bundles `mosey-p8a`) |
-| `mosey-p8a` | `main` | Quick Share / AirDrop (`wonder` kernel module + `mosey_server`) |
+| `Pixelify-Next` | `DEV` | Pixel-exclusive features module; contains `mosey-p8a` as a nested submodule |
+| `Pixelify-Next/mosey-p8a` | `main` | Quick Share / AirDrop (`wonder` kernel module + `mosey_server`) — nested under Pixelify-Next |
 | `vneid_persist` | `main` | LineageOS/adb_root prop nuker + per-UID VFS whiteouts |
 | `redbull_duck_hide_kpm` | `main` | KPatch-Next KPM: root/mount stealth + NoMount/HM fallback |
+| `MorpheRootFix` | `main` | LSPosed/Vector module: expose KernelSU root to Morphe Manager |
 
-MorpheRootFix (`morphe-root-fix`) is a related LSPosed module that is not currently wired in as a submodule here.
+`MorpheRootFix` points at the `longnguyen5512/morphe-root-fix` repo.
 
-> In a working checkout these submodules may be absent (git reports them as deleted); the actual code often lives in sibling directories cloned separately. Don't commit those submodule gitlink deletions.
+> The component repos live **inside** this repository as submodules. The kernel (`306kernels-redbull`) is a case-sensitive APFS sparseimage mounted at its submodule path, because the Linux source has case-colliding filenames that a case-insensitive volume would corrupt — its `.sparseimage` file sits outside the repo and only the mount lives at the submodule path. The reference checkouts (`NeoZygisk`, `nomount`, `morphe-manager`, `morphe-patcher`) and the kernel Docker builder (`306kernels-redbull-docker`) stay separate, outside the suite.
 
 ## Common commands
 

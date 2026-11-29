@@ -22,10 +22,6 @@
 	path = Pixelify-Next
 	url = https://github.com/longnguyen5512/Pixelify-Next.git
 	branch = DEV
-[submodule "mosey-p8a"]
-	path = mosey-p8a
-	url = https://github.com/longnguyen5512/mosey-p8a.git
-	branch = main
 [submodule "vneid_persist"]
 	path = vneid_persist
 	url = https://github.com/longnguyen5512/vneid_persist.git
@@ -33,4 +29,8 @@
 [submodule "redbull_duck_hide_kpm"]
 	path = redbull_duck_hide_kpm
 	url = https://github.com/longnguyen5512/redbull_duck_hide_kpm.git
+	branch = main
+[submodule "MorpheRootFix"]
+	path = MorpheRootFix
+	url = https://github.com/longnguyen5512/morphe-root-fix.git
 	branch = main
