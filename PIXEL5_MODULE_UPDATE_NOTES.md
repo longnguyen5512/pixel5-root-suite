@@ -194,11 +194,11 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
 
 1. **Nguyên nhân cần module:**
    - Trong bản release `app.morphe.manager` (`v2.8.0`), `RootInstaller.isDeviceRooted()` duyệt `PATH` bằng `File(path, "su").canExecute()` (`faccessat(X_OK)`). Dưới KernelSU `su_compat` + SUSFS, kiểm tra này trả về `false` trong `untrusted_app` khiến tùy chọn **Cài đặt root** / **Chế độ gắn kết bằng root** bị khóa trước khi `libsu` kịp gọi `su`.
-2. **Cơ chế hook (`com.fix.morphe.MorpheRootFixHook`):**
+2. **Cơ chế hook (`com.fix.morphe.MorpheRootFixModule`, libxposed API 102):**
    - Hook `java.io.File.canExecute()` để trả về `true` cho `/system/bin/su` và `/system/xbin/su`.
    - Hook `app.morphe.manager.domain.installer.RootInstaller.isDeviceRooted()` để trả về `true` (khi không bị R8 obfuscate).
 3. **Lưu ý khi build (`./gradlew exportApk`):**
-   - Xposed API là `compileOnly(libs.xposed.api)` (`gradle/libs.versions.toml`, repo `https://api.xposed.info/`), **không bao giờ được đóng gói** vào APK. Nếu thư viện này bị đổi sang `implementation`, `VectorLegacyBridge` sẽ từ chối nạp với lỗi `This class doesn't implement any sub-interface of IXposedMod, skipping it`. Bản release bật R8 (`app/proguard-rules.pro`): phải giữ `-keep class * implements de.robv.android.xposed.IXposedHookLoadPackage`, vì `assets/xposed_init` chỉ tham chiếu lớp điểm vào bằng chuỗi. Hook viết bằng Kotlin (KGP 2.4.21 ghim ở `buildscript` gốc vì KGP 2.2.10 đi kèm AGP 9 không target được JVM 25); giữ `packaging.resources.excludes` cho `kotlin/**` và các cờ `-Xno-*-assertions` để APK không phình.
+   - Module dùng **libxposed API 102** (cần Vector 2.2+): `compileOnly(libs.libxposed.api)` (Maven Central) **không bao giờ được đóng gói** vào APK, còn `implementation(libs.libxposed.service)` là phần phía app. Điểm vào, scope và cấu hình nằm ở `app/src/main/resources/META-INF/xposed/{java_init.list,scope.list,module.prop}` (không còn `assets/xposed_init` hay meta-data `xposed*`). Bản release bật R8 theo quy tắc của libxposed (`app/proguard-rules.pro`; `-adaptresourcefilecontents` tự viết lại `java_init.list` khi lớp điểm vào bị đổi tên). Hook viết bằng Kotlin (KGP 2.4.21 ghim ở `buildscript` gốc vì KGP 2.2.10 đi kèm AGP 9 không target được JVM 25); giữ `packaging.resources.excludes` cho `kotlin/**` và các cờ `-Xno-*-assertions` để APK không phình.
 4. **Cấu hình sử dụng:**
    - Cấp quyền root cho `app.morphe.manager` trong KernelSU-Next Manager (và giữ `app.morphe.manager` trong `priority_uid_filter_exceptions.txt` của BRENE).
    - Cài `MorpheRootFix.apk`, bật **Morphe Root Fix** trong Vector / LSPosed Manager với scope **Morphe** (`app.morphe.manager`), rồi force-stop và mở lại Morphe Manager.
