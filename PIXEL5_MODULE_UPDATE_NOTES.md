@@ -114,7 +114,11 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
 4. `net/unix/af_unix.c`, `net/ipv4/af_inet.c`, `net/ipv4/tcp_ipv4.c`, `net/ipv6/tcp_ipv6.c`: Thêm `/sys/module/unix/parameters/adb_tls_port` + `ksu_is_adb_hidden_port(u16 port)` dùng `jdwp_allow_uids` để chặn `connect()` và ẩn port Wireless/USB ADB (`adb_tls_port`, `5555`) khỏi `/proc/net/tcp*`. Đổi quyền `module_param` `jdwp_allow_uids` và `adb_tls_port` từ `0644` sang `0600`.
 5. `drivers/kernelsu/runtime/boot_event.c`, `ksud_integration.c`: Gọi `stop_init_rc_hook()` và tắt `ksu_vfs_read_hook` tại `on_post_fs_data()`.
 6. `fs/proc/version.c`: Spoof `/proc/version` theo `susfs` cho `uid >= 10000`.
-7. `fs/nomount/`, `fs/hybridmount/`, `fs/Kconfig`, `fs/Makefile`, `arch/arm64/configs/redbull_defconfig`, `arch/arm64/configs/redbull-gki_defconfig`: Tích hợp song song cả **NoMount** (`CONFIG_NOMOUNT=y`, protocol `23`, `/sys/module/nomount`) từ `maxsteeel/nomount` và **Hybrid Mount VFS** (`CONFIG_HYBRIDMOUNT=y`, `hm1`, `/sys/module/hybridmount`) từ `Hybrid-Mount/meta-hybrid_mount`, cho phép chuyển qua lại giữa 2 metamodule mà không cần flash lại kernel (lưu ý: `ksud` chỉ cho phép 1 metamodule tại một thời điểm — khi đổi cần gỡ metamodule cũ, reboot rồi mới cài metamodule mới).
+7. `fs/nomount/`, `fs/hybridmount/`, `fs/vfs_provider.c`, `include/linux/vfs_provider.h`, `security/keys/keyctl.c`, `fs/Kconfig`, `fs/Makefile`, `arch/arm64/configs/redbull_defconfig`, `arch/arm64/configs/redbull-gki_defconfig`: Tích hợp sẵn cả **NoMount** (`CONFIG_NOMOUNT=y`, protocol `23`, `maxsteeel/nomount` nhánh `master`) và **Hybrid Mount VFS** (`CONFIG_HYBRIDMOUNT=y`, `hm1`, `Hybrid-Mount/meta-hybrid_mount` nhánh `dev`), mỗi lần boot **chỉ một driver được đăng ký**.
+   - **Lý do:** cả hai cùng chiếm inode operations; userspace Hybrid Mount báo `both NoMount and hybridmount are present` và không chạy VFS nếu thấy cả hai.
+   - **Quy tắc chọn (`vfs_provider.c`):** lần `add_key()` đầu tiên của root gọi tên `nomount` / `hybridmount` chỉ đăng ký driver đó khi module KernelSU tương ứng (`nomount` / `hybrid_mount`) đang cài hoặc đang chờ trong `modules_update` (để `customize.sh` kiểm tra được khi cài mới). Module bị `disable` / `remove` coi như không có. Nếu cả hai cùng tồn tại, chỉ nhận module được link ở `/data/adb/metamodule`. Đã chọn thì giữ tới khi reboot. Không có module nào thì `add_key()` trả `-ENODEV`.
+   - **Khi cập nhật mã upstream của 2 driver, giữ 4 sửa đổi trong mỗi file `.c`:** include `<linux/vfs_provider.h>` + macro `*_SELECTABLE`; bỏ `__init` ở hàm init qua `__nm_init` / `__hm_init`; bọc `MODULE_VERSION` bằng `#ifndef *_SELECTABLE` (nếu còn `/sys/module/<tên>` thì Hybrid Mount coi driver đó đang tồn tại); thay `fs_initcall` bằng `nomount_activate()` / `hybridmount_activate()`.
+   - **Không** chạy `setup.sh` của Hybrid Mount lên cây này (script từ chối cây đã có NoMount); chép mã nguồn thủ công.
 
 ---
 
@@ -146,6 +150,10 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
 
 1. **`wonder_mosey_wild.ko` (`cfg80211`, kernel `4.19.325`):**
    - Kernel `redbull` bật `CONFIG_CFG80211=y` và tắt `CONFIG_MAC80211`, nên `wonder/wonder_mosey_wild.c` dùng trực tiếp `wiphy_new_nm(..., "wonder")` + `wiphy_register()` và biên dịch theo `306kernels-redbull`. Cập nhật `customize.sh` cho phép `4.19.*`.
+   - `wonder_rates[]` phải khai báo đủ 4 tốc độ CCK (hiện khai báo đủ 12 tốc độ 802.11b/g); thiếu thì `wiphy_register()` in `WARNING` tại `net/wireless/util.c`.
+   - **Build `.ko`:** dùng toolchain Docker của kernel (Clang + CFI/LTO) sau khi `docker/build.sh` đã build kernel đó; lệnh cụ thể ghi trong `mosey-p8a/CLAUDE.md`.
+   - **Cache cũ:** `scripts/build_mosey.sh` bỏ qua build nếu đã có `mosey-p8a/out/module/wonder_mosey_wild.ko` và `out/zip/common`. Sau khi build `.ko` mới phải chép vào `system/vendor/lib/modules/`, `wonder/`, `out/module/`, `out/zip/`, `out/zip/system/vendor/lib/modules/` (hoặc xoá `out/`).
+   - Các file `.ko` này bị git bỏ qua, không nằm trong lịch sử repo.
 2. **Patch `mosey_server` cho ARMv8.2-A:**
    - Snapdragon 765G không có ARMv8.3 PAC; phải patch 1619 lệnh `retaa` (`0xd65f0bff`) → `ret` (`0xd65f03c0`) trong `system/vendor/bin/mosey_server` để tránh `SIGILL`.
 3. **`sepolicy.rule` chuẩn KernelSU (`ksud sepolicy`):**
@@ -174,9 +182,10 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
 
 ## 12. redbull_duck_hide_kpm (`longnguyen5512/redbull_duck_hide_kpm`, nhánh `main`)
 
-1. **Chức năng (`v1.1.0`, `redbull_duck_hide.kpm`):**
+1. **Chức năng (`v1.3.0`, `redbull_duck_hide.kpm`):**
    - **Ẩn root & Duck Detector (`uid >= 10000`):** Hook `openat`, `faccessat`, `faccessat2`, `newfstatat` để trả `-ENOENT` cho `/data/adb`, `/data/adb/*`, `su`, `superuser.rc` và `-EACCES` cho `/proc/kallsyms`, `/proc/modules`; hook `uname` để xoá hậu tố `-redbullNEXT`, `-dirty` khỏi `utsname.release`.
-   - **Fallback VFS (`nomount` `v23` & `hybridmount` `hm1`):** Tự kiểm tra `register_key_type()` khi `KPM_INIT`; nếu kernel đã tích hợp sẵn (`-EEXIST` như `306kernels-redbull`) thì bỏ qua để tránh trùng hook, còn nếu kernel chưa hỗ trợ thì tự đăng ký `key_type` và hook `getname_flags()` để xử lý VFS redirect / whiteout.
+   - **Fallback VFS (`nomount` `v23` / `hybridmount` `hm1`):** Chỉ bật trên kernel không tích hợp driver nào (tắt nếu `kallsyms` có `vfs_provider_prepare`, `nomount_init`, `nm_key_preparse`, ...). Hook syscall `add_key` và chỉ trả lời lời gọi mà kernel đã từ chối bằng `-ENODEV`; chọn backend theo module đang cài giống `fs/vfs_provider.c`; hook `getname_flags()` để redirect / whiteout. Chưa hỗ trợ `GET_LIST` / `GET_UIDS`.
+   - **Tuyệt đối không `register_key_type()` trong KPM:** khi được nhúng vào `boot.img` (`pre-kernel-init`), KPM chạy trước `fs_initcall` nên bản `v1.2.0` đã chiếm tên key type, làm driver built-in đăng ký thất bại; handler dự phòng khai báo sai layout `key_preparsed_payload` nên mọi lệnh trả `EINVAL` và NoMount tự tắt.
 2. **Cài đặt:** Chép `redbull_duck_hide.kpm` vào `/data/adb/kp-next/kpm/` (yêu cầu `boot.img` đã được patch bằng **KPatch-Next** WebUI hoặc `boot_patch.sh`).
 
 ---

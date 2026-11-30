@@ -29,7 +29,7 @@ pixel5-root-suite/
 
 | Thành phần | Repository | Nhánh chính | Vai trò |
 |---|---|---|---|
-| **Kernel** | [`longnguyen5512/306kernels-redbull`](https://github.com/longnguyen5512/306kernels-redbull) | `3.4.2-dev` | Kernel `4.19.325` + KernelSU-Next + SUSFS + NoMount (`CONFIG_NOMOUNT=y`) & Hybrid Mount (`CONFIG_HYBRIDMOUNT=y`) VFS built-in; vá timing `selinux_hide` (2-slot double-hash không nhánh), tách `get_anon_bdev()`, cấp phát `mnt_alloc_id()` đơn điệu, dừng `init_rc_hook`/`vfs_read_hook` sau `post-fs-data`, spoof `/proc/version`, và đặt quyền `0600` cho `jdwp_allow_uids`/`adb_tls_port`. |
+| **Kernel** | [`longnguyen5512/306kernels-redbull`](https://github.com/longnguyen5512/306kernels-redbull) | `3.4.2-dev` | Kernel `4.19.325` + KernelSU-Next + SUSFS + NoMount (`CONFIG_NOMOUNT=y`) & Hybrid Mount (`CONFIG_HYBRIDMOUNT=y`) VFS built-in, mỗi lần boot chỉ kích hoạt driver khớp với metamodule đang cài; vá timing `selinux_hide` (2-slot double-hash không nhánh), tách `get_anon_bdev()`, cấp phát `mnt_alloc_id()` đơn điệu, dừng `init_rc_hook`/`vfs_read_hook` sau `post-fs-data`, spoof `/proc/version`, và đặt quyền `0600` cho `jdwp_allow_uids`/`adb_tls_port`. |
 | **BRENE** | [`longnguyen5512/BRENE`](https://github.com/longnguyen5512/BRENE) | `pixel5-fix` | Ẩn đường dẫn/prop custom ROM + Zygisk hook trong `system_server` (`SettingsBinderProxy`, `ActivityBinderProxy`, `AccessibilityBinderProxy`) ẩn `adb_enabled`, `adb_wifi_enabled`, `development_settings_enabled`, lọc `"adb"` khỏi broadcast `USB_STATE` và giữ `ro.build.fingerprint` khớp với `Build.FINGERPRINT`. |
 | **AlwaysStrong** | [`longnguyen5512/AlwaysStrong`](https://github.com/longnguyen5512/AlwaysStrong) | `main` | Fork của `Evokerr/AlwaysStrong` (TEESimulator-RS + PIF), bổ sung patch Android 17 (`vendor/teesimulator-rs-android17-keystore2.patch`) giữ nguyên chuỗi exception Rust gốc của `keystore2` (`Error::Rc(r#KEY_NOT_FOUND)`). |
 | **SBrowserFix** | [`longnguyen5512/SBrowserFix`](https://github.com/longnguyen5512/SBrowserFix) | `main` | Module LSPosed / Vector (`com.fix.sbrowser`) ép `View.LAYER_TYPE_SOFTWARE` trên các Activity Settings của Samsung Internet để khắc phục lỗi crash `RenderThread` HWUI trên Android 17. |
@@ -38,7 +38,7 @@ pixel5-root-suite/
 | **Pixelify-Next** | [`longnguyen5512/Pixelify-Next`](https://github.com/longnguyen5512/Pixelify-Next) | `DEV` | Fork của `BasGame1/Pixelify-Next`; loại trừ `gms`/`vending`/`duckdetector` khỏi Zygisk spoof để không xung đột `AlwaysStrong`, tắt `GLOBAL_SPOOFING` và `ENABLE_DPS`, build `arm64-v8a` only kèm `mosey-p8a`. |
 | **mosey-p8a** | [`longnguyen5512/mosey-p8a`](https://github.com/longnguyen5512/mosey-p8a) | `main` | Fork của `BasGame1/mosey-p8a`; chuyển `wonder_mosey_wild.c` sang `cfg80211` cho kernel `4.19.325`, patch 1619 lệnh `retaa` → `ret` trong `mosey_server`, chuẩn hoá `sepolicy.rule` cho `ksud`, và thêm `mosey_vintf_patch` lọc riêng `com.google.pixel.moseyservice`. |
 | **vneid_persist** | [`longnguyen5512/vneid_persist`](https://github.com/longnguyen5512/vneid_persist) | `main` | Module KernelSU-Next + SuSFS + NoMount/HybridMount (`v2.8`) dùng `resetprop-rs --wait` (0% CPU futex) tự `--nuke` prop `lineage`/`adb_root`, đặt `init.svc.adbd=stopped`, chuẩn hoá `ro.build.display.id` (`release-keys`), tự động nhận diện NoMount hoặc Hybrid Mount VFS để áp dụng per-UID `--whiteout` (`*lineage*`/`*crdroid*`/`/system/addon.d`) cho `com.vnid`, giữ inode `open_redirect` cho `sepolicy.cil`/`file_contexts`/`Updater.xml` và kèm Action xoá cache verdict của VNeID. |
-| **redbull_duck_hide_kpm** | [`longnguyen5512/redbull_duck_hide_kpm`](https://github.com/longnguyen5512/redbull_duck_hide_kpm) | `main` | KPatch-Next KPM (`v1.1.0`) chặn đường dẫn `/data/adb`/`su`/`/proc/kallsyms` & làm sạch hậu tố `uname` cho `uid >= 10000`, đồng thời tích hợp fallback backend `nomount` (`v23`) & `hybridmount` (`hm1`) khi kernel chưa hỗ trợ sẵn. |
+| **redbull_duck_hide_kpm** | [`longnguyen5512/redbull_duck_hide_kpm`](https://github.com/longnguyen5512/redbull_duck_hide_kpm) | `main` | KPatch-Next KPM (`v1.3.0`) chặn đường dẫn `/data/adb`/`su`/`/proc/kallsyms` & làm sạch hậu tố `uname` cho `uid >= 10000`, đồng thời có fallback backend `nomount` (`v23`) / `hybridmount` (`hm1`), chỉ dùng khi kernel không tích hợp sẵn và chọn theo metamodule đang cài. |
 
 ### Tự build lại Kernel (`306kernels-redbull`)
 
@@ -75,7 +75,7 @@ cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xpose
    - `drivers/kernelsu/feature/selinux_hide.c` + `security/selinux/*`: che bit `process:execmem` của `u:r:system_server:s0` cho `uid >= 10000` (giữ HMA-OSS chạy ổn định mà không lộ `DirtySepolicy`), ẩn `xposed_file`/`adbroot`, cân bằng timing `selinux_setprocattr`.
    - `drivers/kernelsu/runtime/boot_event.c` + `ksud_integration.c`: tắt `ksu_init_rc_hook` và `ksu_vfs_read_hook` ngay tại `on_post_fs_data()`.
    - `fs/proc/version.c` & `net/unix/af_unix.c`: spoof `/proc/version` theo `susfs` cho `uid >= 10000`, đổi quyền `jdwp_allow_uids`/`adb_tls_port` sang `0600` và ẩn port ADB trong `/proc/net/tcp*`.
-   - `fs/nomount/` & `fs/hybridmount/` + `redbull*_defconfig`: tích hợp song song cả **NoMount** (`CONFIG_NOMOUNT=y`, protocol `23`, `/sys/module/nomount`) và **Hybrid Mount VFS** (`CONFIG_HYBRIDMOUNT=y`, `hm1`, `/sys/module/hybridmount`), cho phép chuyển đổi qua lại giữa module NoMount và Hybrid Mount mà không cần flash lại kernel.
+   - `fs/nomount/`, `fs/hybridmount/`, `fs/vfs_provider.c` & `redbull*_defconfig`: tích hợp sẵn cả **NoMount** (`CONFIG_NOMOUNT=y`, protocol `23`) và **Hybrid Mount VFS** (`CONFIG_HYBRIDMOUNT=y`, `hm1`), nhưng mỗi lần boot **tối đa một driver hoạt động**: driver chỉ đăng ký khi module tương ứng (`nomount` / `hybrid_mount`) đã cài; không cài module nào thì cả hai đều tắt. Đổi metamodule không cần flash lại kernel.
 2. **BRENE (`pixel5-fix`)**:
    - Không dùng `Hot Install` và `resetprop -c --force` (tránh treo máy trên Android 17).
    - Loại trừ `*/framework/*`, `*/overlay/*`, `*-res.apk`, `*idmap*`, `/data/resource-cache/*` khỏi `brene_sus_path_loop` (chỉ dùng `brene_sus_map`) để `app_zygote` không crash `JNI FatalError`.
@@ -93,7 +93,7 @@ cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xpose
 
 1. **Flash Kernel** (`306kernels-redbull-*.zip`) qua `adb sideload`.
 2. **Metamodule & Zygisk**:
-   - Cài **NoMount** (hoặc `Hybrid Mount`) làm metamodule VFS (chỉ giữ 1 metamodule tại một thời điểm; muốn đổi thì gỡ metamodule cũ, reboot rồi cài metamodule mới).
+   - Cài **NoMount** (hoặc `Hybrid Mount`) làm metamodule VFS; kernel tự kích hoạt driver tương ứng ngay khi cài và ở mỗi lần boot. Chỉ giữ 1 metamodule tại một thời điểm; muốn đổi thì gỡ metamodule cũ, **reboot** rồi cài metamodule mới.
    - Cài **NeoZygisk** (`zygisksu`) trước các module Zygisk khác.
 3. **LSPosed / Vector & Ẩn App**:
    - Cài **Vector** (`zygisk_vector`, ví dụ `v2.2-3080`) — bật `config_hide_vector_injection=1` trong BRENE.
@@ -110,6 +110,7 @@ cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xpose
 
 ## 3. Lưu ý & Xử lý sự cố thường gặp
 
+- **NoMount báo `Kernel not patched or module failed to load`**: kiểm tra `boot.img` không còn nhúng `redbull_duck_hide.kpm` bản `v1.2.0` trở xuống (gỡ hoặc patch lại bằng KPatch-Next), sau đó xoá cờ module tự tắt `su -c 'rm /data/adb/nomount/disable'` và reboot.
 - **Cảnh báo `RKP map[3]=nubia` trên Duck Detector (`[✖ DANGER] TEE`)**: do `keybox.xml` công khai từ AlwaysStrong hiện là RKP cert của máy Nubia Tablet ký bởi `Droid CA3` (không thể sửa nội dung cert mà không hỏng chữ ký). Cần thay bằng keybox Google/Pixel riêng (bật `custom_keybox=1`) nếu muốn xử lý triệt để.
 - **Lệch `ro.build.fingerprint <> Build.FINGERPRINT`**: đảm bảo không bật global spoofing của các module khác ghi đè `ro.build.fingerprint` khác với `Build.FINGERPRINT` trong framework.
 - **Google Play Services treo khi dùng `mosey_vintf_patch`**: tuyệt đối không bypass toàn bộ `hasAidlInstance` trong `servicemanager` (sẽ làm `libgui` chờ `IAllocator` AIDL vô hạn); luôn dùng bản `mosey_vintf_patch` chỉ lọc `com.google.pixel.moseyservice`.

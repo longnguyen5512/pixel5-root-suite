@@ -52,4 +52,4 @@ All building, testing, and flashing happen **inside the submodules** — see eac
 - **Never SUSFS-block `open()`** on `*/framework/*`, `*/overlay/*`, `*-res.apk`, `*idmap*`, or `/data/resource-cache/*` (use `sus_map` only) — otherwise `app_zygote` crashes with a JNI FatalError.
 - **No spoofing overlap:** Pixelify must exclude `gms`, `vending`, and `duckdetector`, since AlwaysStrong owns attestation for them.
 - **No ARMv8.3 PAC** in device binaries (765G is ARMv8.2-A); `mosey_server` has `retaa` patched to `ret`.
-- **Kernel ↔ userspace coupling:** the kernel builds in NoMount (protocol `23`) and Hybrid Mount (`hm1`); `redbull_duck_hide_kpm` and `vneid_persist` probe for them and fall back. Keep wire protocols in sync across all three.
+- **Kernel ↔ userspace coupling:** the kernel builds in NoMount (protocol `23`) and Hybrid Mount (`hm1`) and registers at most one per boot, the one whose KernelSU module is installed (`fs/vfs_provider.c`). `redbull_duck_hide_kpm` provides a fallback only on kernels with neither, using the same selection rules; `vneid_persist` probes both CLIs. Keep wire protocols and selection rules in sync across all three.
