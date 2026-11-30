@@ -197,8 +197,8 @@ Khi rebase/update kernel mới, đảm bảo giữ lại các bản vá sau:
 2. **Cơ chế hook (`com.fix.morphe.MorpheRootFixHook`):**
    - Hook `java.io.File.canExecute()` để trả về `true` cho `/system/bin/su` và `/system/xbin/su`.
    - Hook `app.morphe.manager.domain.installer.RootInstaller.isDeviceRooted()` để trả về `true` (khi không bị R8 obfuscate).
-3. **Lưu ý khi build (`build.sh`):**
-   - Các stub `stubs/de/robv/android/xposed/*` **chỉ dùng ở bước `javac` (compile-only)**; lệnh `d8` chỉ được đóng gói `build/classes/com` vào `classes.dex` (dùng `--lib` và `--classpath`). Nếu đóng gói nhầm `build/classes/de` vào APK, `VectorLegacyBridge` sẽ từ chối nạp với lỗi `This class doesn't implement any sub-interface of IXposedMod, skipping it`.
+3. **Lưu ý khi build (`./gradlew exportApk`):**
+   - Xposed API là `compileOnly(libs.xposed.api)` (`gradle/libs.versions.toml`, repo `https://api.xposed.info/`), **không bao giờ được đóng gói** vào APK. Nếu thư viện này bị đổi sang `implementation`, `VectorLegacyBridge` sẽ từ chối nạp với lỗi `This class doesn't implement any sub-interface of IXposedMod, skipping it`. Bản release bật R8 (`app/proguard-rules.pro`): phải giữ `-keep class * implements de.robv.android.xposed.IXposedHookLoadPackage`, vì `assets/xposed_init` chỉ tham chiếu lớp điểm vào bằng chuỗi. Hook viết bằng Kotlin (KGP 2.4.21 ghim ở `buildscript` gốc vì KGP 2.2.10 đi kèm AGP 9 không target được JVM 25); giữ `packaging.resources.excludes` cho `kotlin/**` và các cờ `-Xno-*-assertions` để APK không phình.
 4. **Cấu hình sử dụng:**
    - Cấp quyền root cho `app.morphe.manager` trong KernelSU-Next Manager (và giữ `app.morphe.manager` trong `priority_uid_filter_exceptions.txt` của BRENE).
    - Cài `MorpheRootFix.apk`, bật **Morphe Root Fix** trong Vector / LSPosed Manager với scope **Morphe** (`app.morphe.manager`), rồi force-stop và mở lại Morphe Manager.

@@ -58,12 +58,12 @@ adb sideload 306kernels-redbull/docker/out/306kernels-redbull-*.zip
 
 ### Tự build module LSPosed / Vector (`SBrowserFix`, `RomFeatureHide`, `MorpheRootFix`)
 
-Yêu cầu Android SDK Build-Tools `37.0.0` và platform `android-37.2`:
+Yêu cầu Android SDK (platform `android-37.2`, đặt `sdk.dir` trong `local.properties` hoặc `$ANDROID_HOME`) và JDK 25 (`JAVA_HOME`; `release` được R8 minify theo `app/proguard-rules.pro`). Ba module đều là project Gradle Android chuẩn (module `app/`, Xposed API qua `compileOnly`), mở thẳng được bằng Android Studio:
 
 ```bash
-cd RomFeatureHide && ./build.sh   # xuất RomFeatureHide.apk
-cd SBrowserFix && ./build.sh      # xuất SBrowserFix.apk
-cd MorpheRootFix && ./build.sh    # xuất MorpheRootFix.apk (compile-only Xposed stubs)
+cd RomFeatureHide && ./gradlew exportApk   # xuất RomFeatureHide.apk
+cd SBrowserFix && ./gradlew exportApk      # xuất SBrowserFix.apk
+cd MorpheRootFix && ./gradlew exportApk    # xuất MorpheRootFix.apk
 ```
 
 ---
